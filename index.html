@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notre calendrier de l'Avent</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#0f2a1d; --bg2:#1c4632; --gold:#e8c77a; --red:#b3262e; --red2:#d23a43;
+    --cream:#fff8ec; --ink:#2b1d14; --muted:#c9d8cf;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;font-family:'Nunito',sans-serif;color:var(--cream);
+    background:radial-gradient(ellipse at top,var(--bg2),var(--bg1) 70%);
+    background-color:var(--bg1);overflow-x:hidden;
+  }
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+  main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:28px 16px 60px}
+  header{text-align:center;margin-bottom:22px}
+  h1{font-family:'Dancing Script',cursive;font-size:clamp(2.2rem,8vw,3.4rem);color:var(--gold);
+     text-shadow:0 2px 12px rgba(232,199,122,.35);line-height:1.1}
+  .sub{margin-top:8px;color:var(--muted);font-size:1rem}
+  .countdown{margin-top:12px;display:inline-block;padding:6px 14px;border:1px solid rgba(232,199,122,.4);
+     border-radius:999px;font-size:.9rem;color:var(--gold)}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  @media (min-width:560px){.grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}}
+  .door{
+    position:relative;aspect-ratio:1/1.1;min-width:0;border:none;border-radius:12px;cursor:pointer;
+    font-family:'Dancing Script',cursive;font-size:1.9rem;font-weight:700;color:var(--cream);
+    background:linear-gradient(145deg,var(--red2),var(--red));
+    box-shadow:inset 0 0 0 2px rgba(232,199,122,.55),0 6px 14px rgba(0,0,0,.35);
+    transition:transform .2s;
+  }
+  .door:nth-child(3n){background:linear-gradient(145deg,#2f6b4a,#1f5137)}
+  .door:nth-child(4n){background:linear-gradient(145deg,#c99a3e,#a67a25);color:var(--ink)}
+  .door:hover{transform:translateY(-3px)}
+  .door.today{animation:pulse 1.6s infinite}
+  .door.today::after{content:"✨";position:absolute;top:4px;right:6px;font-size:1rem}
+  .door.locked{filter:grayscale(.55) brightness(.7)}
+  .door.locked::before{content:"🔒";position:absolute;bottom:4px;right:6px;font-size:.8rem}
+  .door.opened{background:linear-gradient(145deg,#f4e6c8,#e8d3a6);color:var(--red)}
+  .door.opened::before{content:"💌";position:absolute;bottom:4px;right:6px;font-size:.8rem}
+  .door.big{grid-column:span 2;aspect-ratio:auto;font-size:2.3rem}
+  @keyframes pulse{0%,100%{box-shadow:inset 0 0 0 2px var(--gold),0 0 0 0 rgba(232,199,122,.6)}
+    50%{box-shadow:inset 0 0 0 2px var(--gold),0 0 0 10px rgba(232,199,122,0)}}
+  .shake{animation:shake .45s}
+  @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+  .overlay{position:fixed;inset:0;background:rgba(5,15,10,.78);display:none;align-items:center;
+    justify-content:center;padding:16px;z-index:10}
+  .overlay.show{display:flex}
+  .card{background:var(--cream);color:var(--ink);border-radius:18px;max-width:440px;width:100%;
+    padding:26px 22px 22px;text-align:center;position:relative;max-height:90vh;overflow:auto;
+    box-shadow:0 20px 50px rgba(0,0,0,.5);animation:pop .35s ease-out}
+  @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+  .card .day{font-family:'Dancing Script',cursive;color:var(--red);font-size:1.5rem}
+  .card h2{font-family:'Dancing Script',cursive;font-size:2rem;margin:4px 0 12px;color:#1f5137}
+  .card p{font-size:1.05rem;line-height:1.55;white-space:pre-line}
+  .card img{width:100%;border-radius:12px;margin-top:14px}
+  .card .btn{display:inline-block;margin-top:16px;padding:10px 18px;border-radius:999px;
+    background:var(--red);color:#fff;text-decoration:none;font-weight:700}
+  .close{position:absolute;top:10px;right:14px;background:none;border:none;font-size:1.6rem;
+    cursor:pointer;color:#888}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--cream);
+    color:var(--ink);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;
+    transition:opacity .3s;z-index:20;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  footer{text-align:center;margin-top:28px;color:var(--muted);font-size:.85rem}
+
+  /* Diaporama */
+  /* Barre admin (tests) */
+  #admin{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;
+    flex-wrap:wrap;justify-content:center;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.75);
+    border:1px dashed var(--gold);font:600 .85rem 'Nunito',sans-serif;color:var(--gold);max-width:94vw}
+  #admin select,#admin button{font:600 .85rem 'Nunito',sans-serif;padding:5px 8px;border-radius:8px;border:none;cursor:pointer}
+  body.has-admin main{padding-top:80px}
+  .diapo-btn{display:block;margin:24px auto 0;padding:14px 24px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--gold);background:linear-gradient(145deg,#2f6b4a,#1f5137);color:var(--cream);
+    font:700 1.05rem 'Nunito',sans-serif;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+  .diapo-btn.locked{filter:grayscale(.55) brightness(.7)}
+  .diapo-btn.ready{animation:pulse 1.6s infinite}
+  #show{position:fixed;inset:0;background:#000;z-index:30;display:none;overflow:hidden}
+  #show.show{display:block}
+  body.diapo{overflow:hidden}
+  body.diapo #snow{z-index:31}
+  .slide{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease}
+  .slide.on{opacity:1}
+  .slide .blur{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(28px) brightness(.4)}
+  .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .slide.on img{animation:kb 7s ease-out forwards}
+  #show.paused .slide img{animation-play-state:paused}
+  @keyframes kb{from{transform:scale(1)}to{transform:scale(1.06)}}
+  .slide.end{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;
+    background:radial-gradient(ellipse at center,var(--bg2),var(--bg1) 75%)}
+  .slide.end h2{font-family:'Dancing Script',cursive;color:var(--gold);font-size:clamp(2.4rem,9vw,4rem);
+    text-shadow:0 2px 14px rgba(232,199,122,.4)}
+  .slide.end p{margin-top:14px;color:var(--cream);font-size:clamp(1.05rem,4vw,1.35rem)}
+  .dots{position:absolute;top:14px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:32;padding:0 12px}
+  .dots span{flex:0 1 26px;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}
+  .dots span.on{background:var(--gold)}
+  .ctrls{position:absolute;bottom:18px;left:0;right:0;display:flex;justify-content:center;gap:10px;z-index:32}
+  .ctrls button{width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;font-size:1.1rem;color:#fff;
+    background:rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <div class="sub" id="subtitle"></div>
+    <div class="countdown" id="countdown"></div>
+  </header>
+  <div class="grid" id="grid"></div>
+  <button class="diapo-btn" id="diapoBtn"></button>
+  <footer id="footer"></footer>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="card" id="card">
+    <button class="close" id="close" aria-label="Fermer">×</button>
+    <div class="day" id="cDay"></div>
+    <h2 id="cTitle"></h2>
+    <p id="cText"></p>
+    <div id="cExtra"></div>
+  </div>
+</div>
+<div id="show">
+  <div id="slides"></div>
+  <div class="dots" id="dots"></div>
+  <div class="ctrls">
+    <button id="sPrev" aria-label="Précédente">◀</button>
+    <button id="sPlay" aria-label="Pause">⏸</button>
+    <button id="sNext" aria-label="Suivante">▶</button>
+    <button id="sMute" aria-label="Son">🔊</button>
+    <button id="sClose" aria-label="Fermer">✕</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   🎁 À PERSONNALISER — tout se passe ici, tu n'as pas besoin de toucher au reste
+   ===================================================================== */
+const CONFIG = {
+  prenom: "Astrid Orlane",            // ← son prénom ou ton surnom pour elle
+  signature: "Valdes Joël",          // ← ta signature
+  annee: 2026,
+  admin: false,                     // ← barre de test pour toi. METS false AVANT DE LUI ENVOYER LE LIEN !
+};
+
+/* Une case par jour. Champs possibles :
+   titre   : le titre de la case
+   texte   : ton message (tu peux sauter des lignes)
+   musique : lien YouTube (facultatif)
+   photo   : nom d'un fichier image placé à côté de index.html, ex. "photos/jour5.jpg" (facultatif)
+   lien    : { texte: "...", url: "..." } pour un bouton (facultatif)
+   Remplace chaque [raison] par TA vraie raison : précise > générale. */
+const JOURS = {
+  1:  { titre: "Le début de la magie ✨", texte: "Tu adores Noël… alors cette année, même à des kilomètres, j'ai décidé que tu vivrais chaque jour de décembre comme une petite fête.\n\nUne case par jour jusqu'au 24. Pas le droit de tricher 😘\n\nNe l'oublie jamais tu es la plus belle chose qui me soit arrivé" },
+  2:  { titre: "Notre chanson de Noël 🎶", texte: "Mets ton casque, ferme les yeux et pense à moi.", musique: "https://www.youtube.com/watch?v=aAkMkVFwAoo" },
+  3:  { titre: "Défi du jour 📸", texte: "Envoie-moi un selfie avec quelque chose de rouge 🎅\n\nJe note sur 10 😏" },
+  4:  { titre: "Notre premier Noël… bientôt 🎄", texte: "Je n'ai pas encore de vraie photo de nous deux sous un sapin, alors j'en ai fabriqué une 😅\n\nNote mes talents de monteur sur 10… et garde-la bien : un jour, on refera exactement la même, en vrai.", photo: "photos/Montage_1_Sapin.jpg" },
+  5:  { titre: "Question du jour 💬", texte: "C'est quoi ton plus beau souvenir de Noël quand tu étais petite ?\n\nRéponds-moi en vocal 🎙️" },
+  6:  { titre: "Saint-Nicolas 🎁", texte: "Coupon valable une fois :\n\n🎟️ BON POUR UN RESTAURANT\nde ton choix, la prochaine fois qu'on se voit.\n\nGarde bien cette case !" },
+  7:  { titre: "Une chanson pour toi 🎶", texte: "La chanson qui me fait penser à toi.", musique: "https://www.youtube.com/watch?v=2Vv-BfVoq4g" },
+  8:  { titre: "Défi du jour 🎤", texte: "Envoie-moi un vocal où tu chantes une chanson de Noël.\n\nOui, même faux 😂" },
+ 9:  { titre: "Blague de Noël 🤡", texte: "Cette année, j'ai demandé au père Noël une femme belle, drôle et intelligente.\n\nIl m'a répondu : « Désolé, tu l'as déjà. » 🎅❤️" },
+  10: { titre: "Soirée film 🍿", texte: "Ce soir, appel vidéo : on lance le même film de Noël en même temps.\n\nC'est toi qui choisis le film." },
+  11: { titre: "Question du jour 💬", texte: "Si on passait Noël ensemble cette année, on serait où et on ferait quoi ?\n\nDécris-moi tout 😍" },
+  12: { titre: "À mi-chemin 💛", texte: "On est à la moitié du calendrier, alors je voulais te dire quelque chose de vrai :\n\nMerci de me rendre heureux chaque jour tu n'as pas idée de la joie que je ressens à être avec toi babe " },
+  13: { titre: "Une chanson 🎶", texte: "Pour danser un peu dans ta chambre 💃", musique: "https://www.youtube.com/watch?v=N8NcQzMQN_U" },
+  14: { titre: "Noël à Paris 🗼", texte: "Un jour, tu seras vraiment assise à côté de moi devant le Louvre, et pas grâce à un montage.\n\nJe te ferai découvrir Paris illuminé, main dans la main. C'est une promesse.", photo: "photos/Montage_2_Paris.jpg" },
+  15: { titre: "Défi du jour 🍲", texte: "Montre-moi ton plat de Noël préféré (photo ou description).\n\nJe vais apprendre à le cuisiner pour toi 👨‍🍳" },
+  16: { titre: "Ce soir, c'est toi qui décides 👑", texte: "Ce soir pendant notre appel, tu choisis le sujet, la musique, tout.\n\nJe dis oui à tout (ou presque 😏)." },
+  17: { titre: "Question du jour 💬", texte: "3 choses que tu veux qu'on fasse ensemble en 2027 ?\n\nJe garde la liste précieusement 📝" },
+  18: { titre: "Une chanson 🎶", texte: "Un classique, pour l'ambiance 🎄", musique: "https://www.youtube.com/watch?v=E8gmARGvPlI" },
+  19: { titre: "Défi du jour 📸", texte: "Envoie-moi une photo de ce qui est le plus « Noël » autour de toi aujourd'hui 🎄" },
+  20: { titre: "Coupon 🎟️", texte: "BON POUR UNE JOURNÉE ENTIÈRE\noù on fait tout ce que tu veux, la prochaine fois qu'on se voit.\n\nNon remboursable, non échangeable 😄" },
+  21: { titre: "La nuit la plus longue 🌙", texte: "Aujourd'hui c'est le jour le plus court de l'année.\nHeureusement que tu illumines les miennes.", musique: "https://www.youtube.com/watch?v=LUjn3RpkcKY" },
+  22: { titre: "Tu te souviens ?", texte: "Une de mes photos préférées de toi 😍", photo: "photos/jour22.jpeg" },
+  23: { titre: "Plus qu'un jour… ✨", texte: "Demain, c'est Noël… mais toi, tu es déjà mon plus beau cadeau. 🎁🤍" },
+  24: { titre: "Joyeux Noël mon cœur 🎄", texte: `Mon cœur,
+
+Ce soir, c'est Noël, ta fête préférée. Et cette année encore, il y a des milliers de kilomètres entre nous.
+
+Mais pendant 24 jours, j'ai pensé à toi chaque matin en me demandant ce qui te ferait sourire. Et je me suis rendu compte d'une chose : la distance ne m'a jamais empêché de t'aimer, elle m'a seulement appris à t'aimer autrement. Plus patiemment, plus fort.
+
+Merci d'être là, de me soutenir, de me faire rire, et de croire en nous même quand c'est difficile. Tu rends mes journées plus belles, même de loin.
+
+Je te fais une promesse : un jour, on passera Noël ensemble, sous le même toit. Et ce jour-là, je te rendrai chacun des Noëls où je n'étais pas à côté de toi.
+
+En attendant, ferme les yeux deux secondes… Voilà, je t'ai serrée dans mes bras. 🤍
+
+Joyeux Noël, Orly.
+Je t'aime.`, photo: "photos/Montage_3_Carte.jpg" },
+};
+
+/* 🎞️ Diaporama « Nos souvenirs de Noël » : se débloque le 25 décembre.
+   photos  : dans l'ordre d'affichage (ajoute ou enlève des lignes librement)
+   duree   : temps par photo, en millisecondes
+   musique : laisse "" pour la boîte à musique intégrée (« Douce nuit »),
+             ou mets un fichier mp3 à toi, ex. "musique/noel.mp3" */
+const DIAPO = {
+  debut: 25,
+  duree: 6000,
+  musique: "",
+  photos: [
+    "photos/jour22.jpeg",
+    "photos/Carte_4_Souvenirs.jpg",
+    "photos/Carte_2_Cadeau.jpg",
+    "photos/Carte_3_Toujours_ensemble.jpg",
+    "photos/Montage_1_Sapin.jpg",
+    "photos/Montage_2_Paris.jpg",
+    "photos/Carte_6_Toi_plus_moi.jpg",
+    "photos/Montage_3_Carte.jpg",
+    "photos/Carte_5_Plus_que_Noel.jpg",
+  ],
+  fin: { titre: "Joyeux Noël, Orly 🎄", texte: "Le prochain, on le passe ensemble. Je t'aime 🤍" },
+};
+/* ===================================================================== */
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const PREVIEW = params.has("apercu");           // ?apercu → toutes les cases ouvertes (pour toi seulement)
+const FAKE = parseInt(params.get("jour"), 10);   // ?jour=10 → simule le 10 décembre (pour tester)
+const TEST = PREVIEW || FAKE >= 0;               // en mode test, rien n'est enregistré
+
+/* 🛠️ Barre admin : visible seulement si CONFIG.admin = true */
+if (CONFIG.admin){
+  const bar = document.createElement("div"); bar.id = "admin";
+  const sel = document.createElement("select");
+  const opts = [["", "📅 Vraie date"], ["apercu", "🔓 Tout ouvert"]];
+  for (let d = 0; d <= 25; d++) opts.push([`jour=${d}`, d === 0 ? "Avant le 1er déc." : d === 25 ? "25 déc. (diaporama)" : `Simuler le ${d} déc.`]);
+  const actuel = PREVIEW ? "apercu" : FAKE >= 0 ? `jour=${FAKE}` : "";
+  opts.forEach(([v, t]) => { const o = new Option(t, v); o.selected = v === actuel; sel.add(o); });
+  sel.onchange = () => { location.search = sel.value ? "?" + sel.value : ""; };
+  const reset = document.createElement("button"); reset.textContent = "🧹 Remettre à zéro";
+  reset.onclick = () => { try { localStorage.removeItem("avent-opened"); localStorage.removeItem("avent-diapo"); } catch(e) {} location.reload(); };
+  const lbl = document.createElement("span"); lbl.textContent = "🛠️ Admin";
+  bar.append(lbl, sel, reset);
+  document.body.appendChild(bar); document.body.classList.add("has-admin");
+}
+const now = new Date();
+const today = FAKE >= 0 ? FAKE
+            : (now.getMonth() === 11 && now.getFullYear() === CONFIG.annee) ? now.getDate()
+            : (now.getFullYear() > CONFIG.annee || (now.getFullYear() === CONFIG.annee && now.getMonth() > 11)) ? 31 : 0;
+
+let opened = [];
+try { opened = JSON.parse(localStorage.getItem("avent-opened") || "[]"); } catch(e) {}
+const saveOpened = () => { if (TEST) return; try { localStorage.setItem("avent-opened", JSON.stringify(opened)); } catch(e) {} };
+
+$("title").textContent = `Joyeux Noël, ${CONFIG.prenom}`;
+$("subtitle").textContent = "Une case par jour, rien que pour toi 💛";
+$("footer").textContent = `Conçu pour toi Babe 💛❤️ — ${CONFIG.signature}`;
+const left = 25 - (today || 0);
+$("countdown").textContent = today >= 25 ? "🎄 C'est Noël !" : today === 0 ? "Le calendrier commence le 1er décembre" :
+  `Encore ${left} jour${left > 1 ? "s" : ""} avant Noël`;
+
+const order = [7,15,1,20,11,3,24,9,17,5,13,22,2,18,10,6,23,14,4,19,8,21,12,16];
+order.forEach(d => {
+  const b = document.createElement("button");
+  b.className = "door" + (d === 24 ? " big" : "");
+  b.textContent = d;
+  const unlocked = PREVIEW || d <= today;
+  if (!unlocked) b.classList.add("locked");
+  else if (opened.includes(d)) b.classList.add("opened");
+  if (d === today && !PREVIEW) b.classList.add("today");
+  b.onclick = () => open(d, b, unlocked);
+  $("grid").appendChild(b);
+});
+
+function open(d, b, unlocked){
+  if (!unlocked){
+    b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+    toast(`Patience mon cœur 😘 Cette case s'ouvre le ${d} décembre`);
+    return;
+  }
+  const j = JOURS[d] || { titre: "Surprise", texte: "" };
+  $("cDay").textContent = `${d} décembre`;
+  $("cTitle").textContent = j.titre;
+  $("cText").textContent = j.texte;
+  const ex = $("cExtra"); ex.innerHTML = "";
+  if (j.photo){ const i = document.createElement("img"); i.src = j.photo; i.alt = ""; i.onerror = () => i.remove(); ex.appendChild(i); }
+  if (j.musique) ex.appendChild(btn("🎶 Écouter la chanson", j.musique));
+  if (j.lien) ex.appendChild(btn(j.lien.texte, j.lien.url));
+  $("overlay").classList.add("show");
+  if (!opened.includes(d)){ opened.push(d); saveOpened(); }
+  b.classList.remove("today"); b.classList.add("opened");
+}
+function btn(t,u){ const a=document.createElement("a"); a.className="btn"; a.textContent=t; a.href=u; a.target="_blank"; a.rel="noopener"; return a; }
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),2600); }
+$("close").onclick = () => $("overlay").classList.remove("show");
+$("overlay").onclick = e => { if (e.target.id === "overlay") $("overlay").classList.remove("show"); };
+
+/* ===== Diaporama ===== */
+const diapoOK = PREVIEW || today >= DIAPO.debut;
+const dBtn = $("diapoBtn");
+dBtn.textContent = diapoOK ? "🎞️ Nos souvenirs de Noël" : "🔒 Une dernière surprise… le 25 décembre";
+dBtn.classList.add(diapoOK ? "ready" : "locked");
+dBtn.onclick = () => {
+  if (!diapoOK){ dBtn.classList.remove("shake"); void dBtn.offsetWidth; dBtn.classList.add("shake");
+    toast("Patience mon cœur 😘 Celle-ci s'ouvre le 25 décembre"); return; }
+  openShow();
+};
+if (diapoOK && !PREVIEW){
+  let seen = false; try { seen = localStorage.getItem("avent-diapo") === "1"; } catch(e) {}
+  if (!seen) setTimeout(() => toast("🎁 Une dernière surprise t'attend tout en bas…"), 900);
+}
+
+let slides = [], cur = 0, playing = true, sTimer = null, muted = false;
+function buildShow(){
+  if (slides.length) return;
+  DIAPO.photos.forEach(src => {
+    const s = document.createElement("div"); s.className = "slide";
+    const bl = document.createElement("div"); bl.className = "blur"; bl.style.backgroundImage = `url("${src}")`;
+    const im = document.createElement("img"); im.src = src; im.alt = "";
+    im.onerror = () => { s.dataset.bad = "1"; };
+    s.append(bl, im); $("slides").appendChild(s); slides.push(s);
+  });
+  const e = document.createElement("div"); e.className = "slide end";
+  const h = document.createElement("h2"); h.textContent = DIAPO.fin.titre;
+  const p = document.createElement("p"); p.textContent = DIAPO.fin.texte;
+  e.append(h, p); $("slides").appendChild(e); slides.push(e);
+  slides.forEach(() => $("dots").appendChild(document.createElement("span")));
+}
+function go(i, dir = 1){
+  const N = slides.length;
+  for (let k = 0; k < N && slides[(i + N) % N].dataset.bad; k++) i += dir;   // saute les photos introuvables
+  slides[cur].classList.remove("on");
+  cur = (i + N) % N;
+  const s = slides[cur]; void s.offsetWidth; s.classList.add("on");
+  [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === cur));
+  schedule();
+}
+function schedule(){
+  clearTimeout(sTimer);
+  if (playing) sTimer = setTimeout(() => go(cur + 1), cur === slides.length - 1 ? DIAPO.duree + 3000 : DIAPO.duree);
+}
+function setPlaying(v){
+  playing = v; $("sPlay").textContent = v ? "⏸" : "▶️";
+  $("show").classList.toggle("paused", !v);
+  v ? musicResume() : musicPause();
+  schedule();
+}
+function openShow(){
+  buildShow();
+  if (!TEST) try { localStorage.setItem("avent-diapo", "1"); } catch(e) {}
+  dBtn.classList.remove("ready");
+  document.body.classList.add("diapo"); $("show").classList.add("show");
+  try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch(e) {}
+  playing = true; $("show").classList.remove("paused"); $("sPlay").textContent = "⏸";
+  go(0); musicStart();
+}
+function closeShow(){
+  clearTimeout(sTimer); musicStop();
+  $("show").classList.remove("show"); document.body.classList.remove("diapo");
+  slides.forEach(s => s.classList.remove("on"));
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch(e) {}
+}
+$("sPrev").onclick = () => go(cur - 1, -1);
+$("sNext").onclick = () => go(cur + 1);
+$("sPlay").onclick = () => setPlaying(!playing);
+$("sClose").onclick = closeShow;
+$("sMute").onclick = () => { muted = !muted; $("sMute").textContent = muted ? "🔇" : "🔊"; musicVolume(); };
+addEventListener("keydown", e => {
+  if (!$("show").classList.contains("show")) return;
+  if (e.key === "ArrowRight") go(cur + 1);
+  else if (e.key === "ArrowLeft") go(cur - 1, -1);
+  else if (e.key === " "){ e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === "Escape") closeShow();
+});
+
+/* ===== Musique : un mp3 si fourni, sinon « Douce nuit » en boîte à musique (Web Audio) ===== */
+let audioEl = null, actx = null, master = null, loopTimer = null;
+function musicStart(){
+  musicStop();
+  if (DIAPO.musique){
+    audioEl = new Audio(DIAPO.musique); audioEl.loop = true; musicVolume();
+    audioEl.onerror = () => { audioEl = null; synthStart(); };
+    audioEl.play().catch(() => { if (audioEl){ audioEl = null; synthStart(); } });
+  } else synthStart();
+}
+function musicStop(){
+  if (audioEl){ audioEl.onerror = null; audioEl.pause(); audioEl = null; }
+  clearTimeout(loopTimer);
+  if (actx){ actx.close().catch(() => {}); actx = null; }
+}
+function musicPause(){ audioEl?.pause(); actx?.suspend(); }
+function musicResume(){ audioEl?.play().catch(() => {}); actx?.resume(); }
+function musicVolume(){
+  if (audioEl) audioEl.volume = muted ? 0 : .8;
+  if (master) master.gain.setTargetAtTime(muted ? 0 : .9, actx.currentTime, .1);
+}
+
+const NOTE = n => { const p = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]; return 440 * Math.pow(2, (p + (+n.slice(-1) + 1) * 12 - 69) / 12); };
+const MELODIE = [ // Douce nuit (F. X. Gruber, 1818, domaine public) — [note, temps]
+  ["G4",1.5],["A4",.5],["G4",1],["E4",3], ["G4",1.5],["A4",.5],["G4",1],["E4",3],
+  ["D5",2],["D5",1],["B4",3], ["C5",2],["C5",1],["G4",3],
+  ["A4",2],["A4",1],["C5",1.5],["B4",.5],["A4",1], ["G4",1.5],["A4",.5],["G4",1],["E4",3],
+  ["A4",2],["A4",1],["C5",1.5],["B4",.5],["A4",1], ["G4",1.5],["A4",.5],["G4",1],["E4",3],
+  ["D5",2],["D5",1],["F5",1.5],["D5",.5],["B4",1], ["C5",3],["E5",3],
+  ["C5",1.5],["G4",.5],["E4",1],["G4",1.5],["F4",.5],["D4",1], ["C4",6],
+];
+const ACCORDS = "C C C C G G C C F F C C F F C C G G7 C C C G7 C C".split(" ");
+const ACC = { C:["C3",["E3","G3"]], F:["F2",["A3","C4"]], G:["G2",["B3","D4"]], G7:["G2",["B3","F4"]] };
+const BEAT = .62;
+
+function pluck(freq, t, vol){
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + .006);
+  g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
+  g.connect(master);
+  [[1,1],[2,.28],[3,.08],[4.2,.04]].forEach(([m, a]) => {
+    const o = actx.createOscillator(), og = actx.createGain();
+    o.type = "sine"; o.frequency.value = freq * m; og.gain.value = a;
+    o.connect(og).connect(g); o.start(t); o.stop(t + 2.5);
+  });
+}
+function synthStart(){
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  actx = new AC();
+  master = actx.createGain(); master.gain.value = muted ? 0 : .9;
+  const delay = actx.createDelay(), fb = actx.createGain(), wet = actx.createGain();
+  delay.delayTime.value = .31; fb.gain.value = .32; wet.gain.value = .28;
+  master.connect(actx.destination);
+  master.connect(delay); delay.connect(fb).connect(delay); delay.connect(wet).connect(actx.destination);
+  const tour = t0 => {
+    let t = t0;
+    MELODIE.forEach(([n, d]) => { pluck(NOTE(n), t, .2); t += d * BEAT; });
+    ACCORDS.forEach((c, m) => {
+      const [basse, haut] = ACC[c], tm = t0 + m * 3 * BEAT;
+      pluck(NOTE(basse), tm, .09);
+      [1, 2].forEach(b => haut.forEach(n => pluck(NOTE(n), tm + b * BEAT, .035)));
+    });
+    const fin = t0 + (ACCORDS.length + 1) * 3 * BEAT;          // une mesure de silence entre deux tours
+    const check = () => {                                       // en pause, on attend au lieu d'empiler des tours
+      if (!actx) return;
+      const reste = fin - actx.currentTime - 1;
+      if (actx.state !== "running" || reste > .3) loopTimer = setTimeout(check, Math.max(reste, .5) * 1000);
+      else tour(fin);
+    };
+    check();
+  };
+  tour(actx.currentTime + .15);
+}
+
+/* Neige */
+const c = $("snow"), x = c.getContext("2d"); let W,H,flakes=[];
+function size(){ W=c.width=innerWidth; H=c.height=innerHeight; }
+size(); addEventListener("resize", size);
+for (let i=0;i<90;i++) flakes.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.6+.8,s:Math.random()*.7+.3,w:Math.random()*Math.PI*2});
+(function loop(){
+  x.clearRect(0,0,W,H); x.fillStyle="rgba(255,255,255,.85)";
+  flakes.forEach(f=>{ f.y+=f.s; f.w+=.01; f.x+=Math.sin(f.w)*.4; if(f.y>H){f.y=-5;f.x=Math.random()*W;}
+    x.beginPath(); x.arc(f.x,f.y,f.r,0,Math.PI*2); x.fill(); });
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
