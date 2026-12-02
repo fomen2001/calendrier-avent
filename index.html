@@ -377,6 +377,7 @@ addEventListener("keydown", e => {
 let audioEl = null, actx = null, master = null, loopTimer = null;
 function musicStart(){
   musicStop();
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch(e) {}   // iPhone : joue même en mode silencieux
   if (DIAPO.musique){
     audioEl = new Audio(DIAPO.musique); audioEl.loop = true; musicVolume();
     audioEl.onerror = () => { audioEl = null; synthStart(); };
